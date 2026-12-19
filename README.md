@@ -8,7 +8,8 @@
 
 ```bash
 git clone <repo> && cd dy_analysis_by_boost
-npm test                      # 确认环境正常
+pnpm install                  # 零依赖，只为生成 lockfile
+pnpm test                     # 确认环境正常
 ```
 
 ### 配置 cookie
@@ -88,7 +89,7 @@ src/
   facet-recall.mjs      按兴趣面扩召回
   report.mjs            生成 Markdown 报告
   kuairec.mjs           KuaiRec 数据集加载（对照用）
-test/                   4 个测试文件，npm test 全绿
+test/                   4 个测试文件，pnpm test 全绿
 ```
 
 实验脚本（不是日常流程，跑之前要满足前置条件）：
