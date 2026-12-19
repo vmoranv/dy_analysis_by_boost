@@ -1,0 +1,15 @@
+node_modules/
+data/
+artifacts/
+.cache/
+*.cookie
+*.cookie.txt
+
+# 登录态 / 私钥：绝不提交
+.env
+.env.*
+!.env.example
+*.bak
+
+# 本地实验脚本（依赖 torch/sklearn，非项目运行所需）
+exp/

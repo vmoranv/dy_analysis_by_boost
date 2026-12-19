@@ -1,0 +1,13 @@
+{
+  "name": "dy-analysis-by-boost",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "抓取抖音用户主页「推荐」tab，本地建 tag 画像与检索引擎",
+  "scripts": {
+    "test": "node test/engine.test.mjs && node test/evaluate.test.mjs && node test/supervised.test.mjs && node test/persona.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
