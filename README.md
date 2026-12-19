@@ -88,7 +88,6 @@ src/
   facet-recall.mjs      按兴趣面扩召回
   report.mjs            生成 Markdown 报告
   kuairec.mjs           KuaiRec 数据集加载（对照用）
-docs/research.md        调研结论与工程决策依据
 test/                   4 个测试文件，npm test 全绿
 ```
 
@@ -103,7 +102,7 @@ test/                   4 个测试文件，npm test 全绿
 前两个依赖**已废弃的旧版负例池**，当前流程生成的是 `negatives-batched-*`；按原样跑会报缺文件。
 它们都是调研留档，保留是为了可复现结论，日常用不到。
 
-## 关键结论（详见 docs/research.md）
+## 关键结论
 
 **最终方案是 char 2-4gram TF-IDF + 逻辑回归**，零依赖、无需 GPU。
 
@@ -134,5 +133,6 @@ test/                   4 个测试文件，npm test 全绿
 
 ## License / 数据来源
 
+- 代码：MIT License（见 `LICENSE`），Copyright (c) 2026 vmoranv。
 - KuaiRec 数据集（对照用）：Zenodo 10.5281/zenodo.18164998，CC BY-SA 4.0。
 - 抓取的是公开可见的推荐内容，请遵守平台条款，仅用于个人分析。
