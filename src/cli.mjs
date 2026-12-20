@@ -43,15 +43,32 @@ function show(hits) {
 if (cmd === 'fetch') {
   const secUid = secUidOf();
   const { items, pages } = await fetchAll(secUid, config.cookie, { delayMs: config.delayMs });
-  const out = save(`${secUid}.json`, {
-    sec_uid: secUid,
-    fetched_at: new Date().toISOString(),
-    pages,
-    items,
-  });
-  console.log(`抓到 ${items.length} 条，${pages.length} 页 → ${out}`);
-  for (const p of pages) {
-    console.log(`  page ${p.page} cursor=${p.cursor} got=${p.got} new=${p.added} has_more=${p.has_more}`);
+  if (items.length) {
+    const out = save(`${secUid}.json`, {
+      sec_uid: secUid,
+      fetched_at: new Date().toISOString(),
+      source: 'recommend',
+      pages,
+      items,
+    });
+    console.log(`推荐 tab 抓到 ${items.length} 条，${pages.length} 页 → ${out}`);
+    for (const p of pages) {
+      console.log(`  page ${p.page} cursor=${p.cursor} got=${p.got} new=${p.added} has_more=${p.has_more}`);
+    }
+  } else {
+    // 大部分用户主页有作品，推荐 tab 是空的（只有主页空的用户才有推荐填充）。
+    // 作品接口 aweme/post 需要 a_bogus 签名，纯 HTTP 拿不到，只能从页面 DOM 抓。
+    console.log('推荐 tab 无内容（该用户主页有作品，抖音不填推荐流）');
+    console.log('改用作品建模：作品接口需要签名，请用浏览器打开主页后从 DOM 抓：');
+    console.log('');
+    console.log(`  1. 浏览器打开 https://www.douyin.com/user/${secUid}?showTab=post`);
+    console.log('  2. 让 agent 用 jshook 的 page_evaluate 执行 src/posts.mjs 里的 DOM_EXTRACT_CODE');
+    console.log('  3. 把结果写入文件后：');
+    console.log(`     node src/save-posts.mjs ${secUid} < <结果.json>`);
+    console.log('');
+    console.log('  说明：推荐 tab 和搜索接口都不需要签名，唯独作品接口需要 a_bogus，');
+    console.log('        所以作品这一路只能走浏览器 DOM。');
+    process.exit(2);
   }
 } else if (cmd === 'profile') {
   const index = buildIndex(loadItems(secUidOf()));
