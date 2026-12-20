@@ -13,6 +13,3 @@ artifacts/
 
 # 本地实验脚本（依赖 torch/sklearn，非项目运行所需）
 exp/
-
-# pnpm 12 的 packageManager 自锁文件（零依赖项目不需要追踪）
-pnpm-lock.yaml
