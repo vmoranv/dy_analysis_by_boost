@@ -1,6 +1,7 @@
 import { buildIndex, profileOf, recommend, search, topTags } from './engine.mjs';
 import { splitPositives } from './evaluate.mjs';
 import { fetchAll } from './fetch.mjs';
+import { fetchAllPosts } from './posts-http.mjs';
 import { searchAll } from './search.mjs';
 import { supervisedRank, splitNegativesByBatch } from './supervised.mjs';
 import { buildPersona, renderPersona } from './persona.mjs';
@@ -18,6 +19,13 @@ const flags = Object.fromEntries(
     }),
 );
 const args = rest.filter((a) => !a.startsWith('--'));
+
+/** --max-pages 默认 500，硬上限 1000，防止传超大值导致无限翻页 */
+function maxPagesOf(flags) {
+  const n = Number(flags['max-pages'] ?? 500);
+  if (!Number.isFinite(n)) return 500;
+  return Math.min(1000, Math.max(1, Math.floor(n)));
+}
 
 const secUidOf = () => args[0] ?? config.secUid;
 
@@ -42,33 +50,52 @@ function show(hits) {
 
 if (cmd === 'fetch') {
   const secUid = secUidOf();
-  const { items, pages } = await fetchAll(secUid, config.cookie, { delayMs: config.delayMs });
-  if (items.length) {
+  const report = (label, items, pages, source) => {
     const out = save(`${secUid}.json`, {
       sec_uid: secUid,
       fetched_at: new Date().toISOString(),
-      source: 'recommend',
+      source,
       pages,
       items,
     });
-    console.log(`推荐 tab 抓到 ${items.length} 条，${pages.length} 页 → ${out}`);
+    console.log(`${label} 抓到 ${items.length} 条，${pages.length} 页 → ${out}`);
     for (const p of pages) {
       console.log(`  page ${p.page} cursor=${p.cursor} got=${p.got} new=${p.added} has_more=${p.has_more}`);
     }
+  };
+
+  const postOpts = { delayMs: config.delayMs, maxPages: maxPagesOf(flags) };
+
+  // 先试推荐 tab。只有主页没作品的用户抖音才填推荐流，所以大多数用户这里是空的。
+  const rec = await fetchAll(secUid, config.cookie, { delayMs: config.delayMs });
+  if (rec.items.length) {
+    report('推荐 tab', rec.items, rec.pages, 'recommend');
   } else {
-    // 大部分用户主页有作品，推荐 tab 是空的（只有主页空的用户才有推荐填充）。
-    // 作品接口 aweme/post 需要 a_bogus 签名，纯 HTTP 拿不到，只能从页面 DOM 抓。
-    console.log('推荐 tab 无内容（该用户主页有作品，抖音不填推荐流）');
-    console.log('改用作品建模：作品接口需要签名，请用浏览器打开主页后从 DOM 抓：');
-    console.log('');
-    console.log(`  1. 浏览器打开 https://www.douyin.com/user/${secUid}?showTab=post`);
-    console.log('  2. 让 agent 用 jshook 的 page_evaluate 执行 src/posts.mjs 里的 DOM_EXTRACT_CODE');
-    console.log('  3. 把结果写入文件后：');
-    console.log(`     node src/save-posts.mjs ${secUid} < <结果.json>`);
-    console.log('');
-    console.log('  说明：推荐 tab 和搜索接口都不需要签名，唯独作品接口需要 a_bogus，');
-    console.log('        所以作品这一路只能走浏览器 DOM。');
-    process.exit(2);
+    console.log('推荐 tab 无内容（该用户主页有作品，抖音不填推荐流）→ 改抓作品');
+    const posts = await fetchAllPosts(secUid, config.cookie, postOpts);
+    if (!posts.items.length) {
+      console.log('作品列表也是空的：该用户可能设为私密/无作品，或 cookie 已失效（先跑 check-cookie）');
+      process.exit(2);
+    }
+    report('作品列表', posts.items, posts.pages, 'posts');
+  }
+} else if (cmd === 'posts') {
+  // 强制走作品路径（跳过推荐 tab 试探）
+  const secUid = secUidOf();
+  const { items, pages } = await fetchAllPosts(secUid, config.cookie, {
+    delayMs: config.delayMs,
+    maxPages: maxPagesOf(flags),
+  });
+  const out = save(`${secUid}.json`, {
+    sec_uid: secUid,
+    fetched_at: new Date().toISOString(),
+    source: 'posts',
+    pages,
+    items,
+  });
+  console.log(`作品列表抓到 ${items.length} 条，${pages.length} 页 → ${out}`);
+  for (const p of pages) {
+    console.log(`  page ${p.page} cursor=${p.cursor} got=${p.got} new=${p.added} has_more=${p.has_more}`);
   }
 } else if (cmd === 'profile') {
   const index = buildIndex(loadItems(secUidOf()));
@@ -198,7 +225,8 @@ if (cmd === 'fetch') {
   }
 } else {
   console.log(`用法:
-  node src/cli.mjs fetch [sec_uid]                抓取主页推荐 tab（sec_uid 缺省读 DY_SEC_UID）
+  node src/cli.mjs fetch [sec_uid] [--max-pages=500]  先试推荐 tab，空则抓作品（sec_uid 缺省读 DY_SEC_UID）
+  node src/cli.mjs posts [sec_uid] [--max-pages=500]  强制抓作品列表（全量翻页）
   node src/cli.mjs persona [sec_uid] [--json]     可读用户画像（核心tag/兴趣面/消费形态/作者集中度）
   node src/cli.mjs profile [sec_uid] [--n=30]     输出画像 tag 权重（机器可读）
   node src/cli.mjs search [sec_uid] "<查询>" [--k=10]
