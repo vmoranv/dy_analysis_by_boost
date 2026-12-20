@@ -1,13 +1,11 @@
 // 校验 .env 里的 cookie 是否还有效，并检查必需字段是否齐全。
 //
-// 关于自动提取 cookie：Chrome 144+ 的 autoConnect server（chrome://inspect/#remote-debugging
-// 开关）在随机端口上跑，实测 /json/version 和 /json/list 都返回 404 —— 它不提供标准 CDP
-// 发现接口，必须走 Chrome 内部的 autoConnect 握手协议。jshook 实现了这个协议，所以
-// `browser_attach` 能连上；纯 Node 不依赖 MCP 复现不了。
-// 所以这里只做校验，提取仍需人工或通过 jshook。
+// 必需字段分两类：
+//   登录态  sessionid / sessionid_ss / sid_tt / ttwid / odin_tt
+//   签名用  UIFID（作品接口 aweme/post 的 uifid 参数和 x-secsdk-web-signature 都要它）
 import { config } from './config.mjs';
 
-const REQUIRED = ['sessionid', 'sessionid_ss', 'sid_tt', 'ttwid', 'odin_tt'];
+const REQUIRED = ['sessionid', 'sessionid_ss', 'sid_tt', 'ttwid', 'odin_tt', 'UIFID'];
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36';
 
